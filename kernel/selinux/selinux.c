@@ -24,6 +24,9 @@ static u32 cached_zygote_sid __read_mostly = 0;
 static u32 cached_init_sid __read_mostly = 0;
 static u32 cached_adbd_sid __read_mostly = 0;
 u32 ksu_file_sid __read_mostly = 0;
+// Set once cache_sid() ran, i.e. the policy carrying the KernelSU domain is
+// live and second stage init is starting.
+static bool ksu_sid_cache_initialized __read_mostly = false;
 
 #ifdef CONFIG_KSU_SUSFS
 // only susfs need that
@@ -197,6 +200,13 @@ void cache_sid(void)
 
     susfs_ksu_sid = cached_su_sid;
 #endif
+
+    WRITE_ONCE(ksu_sid_cache_initialized, true);
+}
+
+bool ksu_is_sid_cache_initialized(void)
+{
+    return READ_ONCE(ksu_sid_cache_initialized);
 }
 
 #if LINUX_VERSION_CODE < KERNEL_VERSION(6, 18, 0)

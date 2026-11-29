@@ -545,6 +545,9 @@ void do_ksu_load_allow_list(void *unused)
     while (true) {
         struct app_profile profile;
 
+        // pre-v4 records are shorter than struct app_profile: don't keep stack
+        // garbage in the tail (it is later copied out by GET_APP_PROFILE)
+        memset(&profile, 0, sizeof(profile));
         ret = ksu_kernel_read_compat(fp, &profile, app_profile_size, &off);
 
         if (ret != app_profile_size) {

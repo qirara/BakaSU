@@ -78,9 +78,36 @@ void ksu_register_manager(u32 uid, u8 signature_index)
 
     spin_unlock(&ksu_manager_list_write_lock);
 
-    if (ksu_last_manager_appid == KSU_INVALID_APPID)
+    // ksu_last_manager_appid is u16: compare against the truncated sentinel,
+    // a plain `== KSU_INVALID_APPID` (-1) is never true after promotion.
+    if (ksu_last_manager_appid == (u16)KSU_INVALID_APPID)
         ksu_last_manager_appid = appid;
     return;
+}
+
+// After a rescan, drop a last-used manager appid that is no longer a manager
+// (e.g. the manager was uninstalled and its appid may be reused by another
+// app), so GET_MANAGER_APPID does not point zygisk at an unrelated app.
+void ksu_refresh_last_manager_appid(void)
+{
+    struct ksu_manager_node *pos;
+    u16 first = (u16)KSU_INVALID_APPID;
+    u16 last = READ_ONCE(ksu_last_manager_appid);
+    bool found = false;
+
+    rcu_read_lock();
+    list_for_each_entry_rcu (pos, &ksu_manager_appid_list, list) {
+        if (first == (u16)KSU_INVALID_APPID)
+            first = pos->appid;
+        if (pos->appid == last) {
+            found = true;
+            break;
+        }
+    }
+    rcu_read_unlock();
+
+    if (!found)
+        WRITE_ONCE(ksu_last_manager_appid, first);
 }
 
 void ksu_unregister_manager(u32 uid)

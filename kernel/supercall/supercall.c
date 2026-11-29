@@ -140,9 +140,9 @@ int ksu_handle_sys_reboot(int magic1, int magic2, unsigned int cmd, void __user 
     return 0;
 #endif
 
-    // other sys_reboot extensions are fully require uid 0,
-    // so let's check it before
-    if (ksu_get_uid_t(current_uid()) != 0)
+    // other sys_reboot extensions (susfs, toolkit) change global state, so
+    // they need uid 0 in the KernelSU domain, not just any confined root daemon
+    if (!ksu_is_privileged_root())
         return 0;
 
 #ifdef CONFIG_KSU_TOOLKIT_SUPPORT

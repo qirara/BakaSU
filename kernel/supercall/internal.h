@@ -9,7 +9,11 @@
 
 bool only_manager(void);
 bool only_root(void);
+// uid 0 in the KernelSU SELinux domain (see perm.c)
+bool ksu_is_privileged_root(void);
+bool only_privileged_root(void);
 bool manager_or_root(void);
+bool manager_or_privileged_root(void);
 bool always_allow(void);
 bool allowed_for_su(void);
 
