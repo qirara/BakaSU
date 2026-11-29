@@ -1344,13 +1344,13 @@ static const struct ksu_ioctl_cmd_map ksu_ioctl_handlers[] = {
         .cmd = KSU_IOCTL_REPORT_EVENT, 
         .name = "REPORT_EVENT", 
         .handler = do_report_event, 
-        .perm_check = only_root 
+        .perm_check = only_privileged_root 
     },
     { 
         .cmd = KSU_IOCTL_SET_SEPOLICY, 
         .name = "SET_SEPOLICY", 
         .handler = do_set_sepolicy, 
-        .perm_check = only_root 
+        .perm_check = only_privileged_root 
     },
     { 
         .cmd = KSU_IOCTL_CHECK_SAFEMODE,
@@ -1422,13 +1422,13 @@ static const struct ksu_ioctl_cmd_map ksu_ioctl_handlers[] = {
         .cmd = KSU_IOCTL_SET_FEATURE, 
         .name = "SET_FEATURE", 
         .handler = do_set_feature, 
-        .perm_check = manager_or_root 
+        .perm_check = manager_or_privileged_root 
     },
     { 
         .cmd = KSU_IOCTL_GET_WRAPPER_FD,
         .name = "GET_WRAPPER_FD",
         .handler = do_get_wrapper_fd,
-        .perm_check = manager_or_root,
+        .perm_check = manager_or_privileged_root,
         .allow_su_session = true
     },
     { 
@@ -1441,25 +1441,25 @@ static const struct ksu_ioctl_cmd_map ksu_ioctl_handlers[] = {
         .cmd = KSU_IOCTL_NUKE_EXT4_SYSFS,
         .name = "NUKE_EXT4_SYSFS",
         .handler = do_nuke_ext4_sysfs,
-        .perm_check = manager_or_root 
+        .perm_check = manager_or_privileged_root 
     },
     { 
         .cmd = KSU_IOCTL_MANAGE_TRY_UMOUNT,
         .name = "MANAGE_TRY_UMOUNT",
         .handler = manage_try_umount,
-        .perm_check = manager_or_root 
+        .perm_check = manager_or_privileged_root 
     },
     { 
         .cmd = KSU_IOCTL_SET_INIT_PGRP, 
         .name = "SET_INIT_PGRP", 
         .handler = do_set_init_pgrp, 
-        .perm_check = only_root 
+        .perm_check = only_privileged_root 
     },
     {
         .cmd = KSU_IOCTL_GET_SULOG_FD,
         .name = "GET_SULOG_FD",
         .handler = do_get_sulog_fd,
-        .perm_check = only_root
+        .perm_check = only_privileged_root
     },
     {
         .cmd = KSU_IOCTL_DISABLE_ESCAPE_TO_ROOT,
@@ -1472,7 +1472,7 @@ static const struct ksu_ioctl_cmd_map ksu_ioctl_handlers[] = {
         .cmd = KSU_IOCTL_LOOKUP_SYMBOLS,
         .name = "LOOKUP_SYMBOLS",
         .handler = do_lookup_symbols,
-        .perm_check = only_root
+        .perm_check = only_privileged_root
     },
     // downstream begin
     { 
@@ -1491,7 +1491,7 @@ static const struct ksu_ioctl_cmd_map ksu_ioctl_handlers[] = {
         .cmd = KSU_IOCTL_DYNAMIC_MANAGER,
         .name = "SET_DYNAMIC_MANAGER",
         .handler = do_dynamic_manager,
-        .perm_check = only_root 
+        .perm_check = only_privileged_root 
     },
     { 
         .cmd = KSU_IOCTL_GET_MANAGERS, 

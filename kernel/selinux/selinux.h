@@ -27,6 +27,9 @@ bool getenforce(void);
 
 void cache_sid(void);
 
+// true once cache_sid() has run (second stage init or late load)
+bool ksu_is_sid_cache_initialized(void);
+
 bool is_task_ksu_domain(const struct cred *cred);
 
 bool is_ksu_domain(void);
