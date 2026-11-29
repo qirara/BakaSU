@@ -351,6 +351,7 @@ void do_track_throne(void *data)
 
     pr_info("Searching for manager(s)...\n");
     search_manager("/data/app", 2, &uid_list);
+    ksu_refresh_last_manager_appid();
     pr_info("Manager search finished\n");
 
 prune:
@@ -376,6 +377,10 @@ out:
 void track_throne(unsigned int flags)
 {
     struct track_throne_struct *tts = kzalloc(sizeof(struct track_throne_struct), GFP_KERNEL);
+    if (!tts) {
+        pr_err("track_throne: out of memory\n");
+        return;
+    }
     tts->flags = flags;
 
     if (flags & TRACK_THRONE_FORCE_SYNCHRONOUS) {
