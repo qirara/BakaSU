@@ -1,7 +1,7 @@
 pub mod metamodule;
 pub mod module_config;
 
-use std::os::unix::{prelude::PermissionsExt, process::CommandExt};
+use std::os::unix::{fs::OpenOptionsExt, prelude::PermissionsExt, process::CommandExt};
 use std::{
     collections::{BTreeMap, HashMap},
     env::var as env_var,
@@ -582,6 +582,11 @@ fn regenerate_preinit_rc(
     let preinit_dir = Path::new(preinit_str);
     std::fs::create_dir_all(preinit_dir)
         .with_context(|| format!("Failed to create {}", preinit_dir.display()))?;
+    // ksud runs with umask 0: without this the dir is 0777 and init would
+    // splice a file into init.rc that anyone able to reach the dir could edit
+    // (/metadata/watchdog is group writable by system).
+    set_permissions(preinit_dir, Permissions::from_mode(0o755))
+        .with_context(|| format!("Failed to chmod {}", preinit_dir.display()))?;
 
     let tmp_path_buf = preinit_dir.join(defs::MODULES_RC_TMP_FILE);
     let out_path_buf = preinit_dir.join(defs::MODULES_RC_FILE);
@@ -589,8 +594,24 @@ fn regenerate_preinit_rc(
     let out_path = out_path_buf.as_path();
 
     {
-        let mut tmp = File::create(tmp_path)
+        // Never reuse a tmp file someone else may have created (and still hold
+        // open): remove it and create a fresh, root-only-writable one.
+        match std::fs::remove_file(tmp_path) {
+            Ok(()) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => {
+                return Err(e).with_context(|| format!("Failed to remove {}", tmp_path.display()));
+            }
+        }
+        let mut tmp = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o644)
+            .open(tmp_path)
             .with_context(|| format!("Failed to create {}", tmp_path.display()))?;
+        // mode() is still filtered by umask; make sure nothing gets group/other write
+        tmp.set_permissions(Permissions::from_mode(0o644))
+            .with_context(|| format!("Failed to chmod {}", tmp_path.display()))?;
 
         // collect common initrc first
         collect_rc_files(Path::new(defs::ADB_DIR).join("initrc.d"), None, &mut tmp)?;

@@ -353,19 +353,21 @@ static char *module_rc_buf;
 static size_t module_rc_len;
 static ssize_t module_rc_pos;
 
+// modules.rc is spliced into init.rc and runs with init's privileges, so never
+// follow a symlink planted in its place.
 static struct file *open_module_rc(const char **chosen_path)
 {
-    struct file *f = filp_open(MODULE_RC_PATH_VOLD, O_RDONLY, 0);
+    struct file *f = filp_open(MODULE_RC_PATH_VOLD, O_RDONLY | O_NOFOLLOW, 0);
     if (!IS_ERR(f)) {
         *chosen_path = MODULE_RC_PATH_VOLD;
         return f;
     }
-    f = filp_open(MODULE_RC_PATH_WATCHDOG, O_RDONLY, 0);
+    f = filp_open(MODULE_RC_PATH_WATCHDOG, O_RDONLY | O_NOFOLLOW, 0);
     if (!IS_ERR(f)) {
         *chosen_path = MODULE_RC_PATH_WATCHDOG;
         return f;
     }
-    f = filp_open(MODULE_RC_PATH_DEFAULT, O_RDONLY, 0);
+    f = filp_open(MODULE_RC_PATH_DEFAULT, O_RDONLY | O_NOFOLLOW, 0);
     if (!IS_ERR(f)) {
         *chosen_path = MODULE_RC_PATH_DEFAULT;
         return f;
@@ -402,6 +404,13 @@ static void load_module_rc_once(void)
 
     if (!S_ISREG(file_inode(f)->i_mode)) {
         pr_warn("module rc: %s is not a regular file\n", path);
+        goto out_close_file;
+    }
+
+    // ksud writes this file as root. /metadata/watchdog is group writable by
+    // system, so a file owned by anyone else was not written by ksud.
+    if (ksu_get_uid_t(file_inode(f)->i_uid) != 0) {
+        pr_warn("module rc: %s is not owned by root, ignored\n", path);
         goto out_close_file;
     }
 
