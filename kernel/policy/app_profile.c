@@ -225,6 +225,7 @@ int escape_with_root_profile(void)
     // on older kernels, per-UID process accounting lives in user_struct.
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 14, 0)
     if (set_cred_ucounts(cred)) {
+        ret = -ENOMEM;
         goto out_abort_creds;
     }
 #endif
@@ -232,7 +233,9 @@ int escape_with_root_profile(void)
     // setup capabilities
     // we need CAP_DAC_READ_SEARCH becuase `/data/adb/ksud` is not accessible for non root process
     // we add it here but don't add it to cap_inhertiable, it would be dropped automaticly after exec!
-    u64 cap_for_ksud = profile->capabilities.effective | CAP_DAC_READ_SEARCH;
+    // CAP_DAC_READ_SEARCH is a capability number, not a mask: OR-ing the raw value (2)
+    // would grant bit 1, CAP_DAC_OVERRIDE, to restricted non-root profiles instead.
+    u64 cap_for_ksud = profile->capabilities.effective | (1ULL << CAP_DAC_READ_SEARCH);
     memcpy(&cred->cap_effective, &cap_for_ksud, sizeof(cred->cap_effective));
     memcpy(&cred->cap_permitted, &profile->capabilities.effective, sizeof(cred->cap_permitted));
     memcpy(&cred->cap_bset, &profile->capabilities.effective, sizeof(cred->cap_bset));
