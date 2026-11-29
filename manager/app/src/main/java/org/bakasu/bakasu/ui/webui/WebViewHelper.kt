@@ -174,6 +174,29 @@ internal suspend fun prepareWebView(
                     return webViewAssetLoader.shouldInterceptRequest(url)
                 }
 
+                // The "ksu" bridge runs root commands and is exposed to whatever page this
+                // WebView shows, so keep the main frame on the module's own origin and hand
+                // any other navigation (a tapped link, a redirect) to an external browser.
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                    val url = request.url
+                    val scheme = url.scheme?.lowercase()
+                    val host = url.host?.lowercase()
+                    if (scheme == "https" && (host == WEB_DOMAIN || host == INTERNAL_BLOB_DOWNLOAD_HOST)) {
+                        return false
+                    }
+                    if (scheme == "blob" || scheme == "data" || scheme == "about") {
+                        return false
+                    }
+                    if (request.isForMainFrame && (scheme == "http" || scheme == "https")) {
+                        runCatching {
+                            view.context.startActivity(
+                                Intent(Intent.ACTION_VIEW, url).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        }
+                    }
+                    return true
+                }
+
                 override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) {
                     webUIState.webCanGoBack = view?.canGoBack() ?: false
                     if (webUIState.isInsetsEnabled) webUIState.webView?.evaluateJavascript(webUIState.currentInsets.js, null)
