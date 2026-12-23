@@ -392,7 +392,7 @@ static int do_get_manager_appid(void __user *arg)
     struct ksu_get_manager_appid_cmd cmd;
 
 #ifndef CONFIG_KSU_DISABLE_MANAGER
-    cmd.appid = ksu_last_manager_appid;
+    cmd.appid = ksu_get_last_manager_appid();
 #else
     cmd.appid = 0;
 #endif

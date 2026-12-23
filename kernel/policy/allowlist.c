@@ -411,7 +411,7 @@ int ksu_get_uid_policy_snapshot(struct ksu_get_uid_policy_snapshot_cmd *cmd, str
     cmd->generation = ksu_uid_policy_generation();
     cmd->count = count;
 #ifndef CONFIG_KSU_DISABLE_MANAGER
-    cmd->manager_appid = READ_ONCE(ksu_last_manager_appid);
+    cmd->manager_appid = ksu_get_last_manager_appid();
 #else
     cmd->manager_appid = 0;
 #endif
