@@ -1,9 +1,11 @@
 #include <linux/types.h>
 
+#include "avc.h"
 #include "supercall/internal.h"
 #include "manager/manager_identity.h"
 #include "policy/allowlist.h"
 #include "selinux/selinux.h"
+#include "objsec.h"
 
 #include "compat/kernel_compat.h"
 
@@ -50,6 +52,12 @@ bool ksu_is_privileged_root(void)
 bool only_privileged_root(void)
 {
     return ksu_is_privileged_root();
+}
+
+bool require_load_policy_perm(void)
+{
+    return ksu_avc_has_perm_compat(current_sid(), SECINITSID_SECURITY, SECCLASS_SECURITY, SECURITY__LOAD_POLICY,
+                                   NULL) == 0;
 }
 
 bool manager_or_root(void)
